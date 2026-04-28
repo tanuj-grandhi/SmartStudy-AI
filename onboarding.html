@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Get Started — SmartStudy AI</title>
+<link rel="stylesheet" href="../styles/main.css">
+<style>
+body { background: radial-gradient(ellipse 80% 50% at 50% 0%, rgba(91,127,255,.12) 0%, transparent 60%); }
+.ob-wrap { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:40px 20px; }
+.ob-card { width:100%; max-width:640px; background:var(--surface); border:1px solid var(--border); border-radius:24px; padding:40px; }
+.ob-header { text-align:center; margin-bottom:32px; }
+.ob-step-label { display:inline-block; background:var(--accent-glow); border:1px solid var(--accent); color:var(--accent); padding:4px 14px; border-radius:20px; font-size:12px; font-weight:700; letter-spacing:1px; margin-bottom:12px; }
+.ob-title { font-size:26px; font-weight:800; margin-bottom:8px; }
+.ob-sub { color:var(--muted); font-size:14px; }
+.progress-steps { display:flex; gap:6px; margin-bottom:32px; }
+.progress-step { flex:1; height:4px; border-radius:2px; background:var(--border); transition:background .4s; }
+.progress-step.done { background:var(--accent); }
+.chips-grid { display:flex; flex-wrap:wrap; gap:10px; margin-top:12px; }
+.exam-dates { display:flex; flex-direction:column; gap:16px; margin-top:12px; }
+.exam-row { display:flex; align-items:center; gap:12px; background:var(--surface2); border:1px solid var(--border); border-radius:12px; padding:14px 16px; }
+.exam-subj { flex:1; font-weight:600; }
+.hours-display { font-size:48px; font-weight:800; font-family:'Syne',sans-serif; color:var(--accent); text-align:center; margin:16px 0 4px; }
+.hours-label { text-align:center; color:var(--muted); font-size:14px; margin-bottom:20px; }
+.time-cards { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; }
+.time-card {
+  background:var(--surface2); border:1px solid var(--border);
+  border-radius:14px; padding:20px; text-align:center;
+  cursor:pointer; transition:all .2s;
+}
+.time-card:hover { border-color:var(--accent); }
+.time-card.active { background:var(--accent-glow); border-color:var(--accent); color:var(--accent); }
+.time-card .tc-icon { font-size:28px; margin-bottom:8px; }
+.time-card .tc-label { font-weight:700; font-size:15px; }
+.time-card .tc-desc { font-size:12px; color:var(--muted); margin-top:4px; }
+.ob-nav { display:flex; justify-content:space-between; align-items:center; margin-top:32px; }
+.step-section { animation:fadeInUp .35s ease; }
+@keyframes fadeInUp { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+.generating { text-align:center; padding:40px 0; }
+.spinner { width:56px;height:56px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin 1s linear infinite;margin:0 auto 20px; }
+@keyframes spin { to{transform:rotate(360deg)} }
+</style>
+</head>
+<body>
+<div class="ob-wrap">
+  <div class="ob-card">
+    <div class="ob-header">
+      <div class="ob-step-label" id="stepLabel">STEP 1 OF 5</div>
+      <h1 class="ob-title" id="stepTitle">What are you studying?</h1>
+      <p class="ob-sub" id="stepSub">Select all subjects you're currently preparing for</p>
+    </div>
+    <div class="progress-steps" id="progressSteps">
+      <div class="progress-step done" id="ps1"></div>
+      <div class="progress-step" id="ps2"></div>
+      <div class="progress-step" id="ps3"></div>
+      <div class="progress-step" id="ps4"></div>
+      <div class="progress-step" id="ps5"></div>
+    </div>
+
+    <!-- Step 1: Subjects -->
+    <div id="step1" class="step-section">
+      <div class="form-label mb-8">Popular subjects (click to select)</div>
+      <div class="chips-grid" id="subjectChips"></div>
+      <div class="form-group" style="margin-top:20px">
+        <label class="form-label">Add custom subject</label>
+        <div style="display:flex;gap:10px">
+          <input class="form-input" id="customSubject" placeholder="e.g. Computer Science">
+          <button class="btn btn-ghost" onclick="addCustomSubject()">+ Add</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 2: Exam Dates -->
+    <div id="step2" class="step-section hidden">
+      <div class="form-label mb-8">Set your exam date for each subject</div>
+      <div class="exam-dates" id="examDates"></div>
+    </div>
+
+    <!-- Step 3: Daily Hours -->
+    <div id="step3" class="step-section hidden">
+      <div class="hours-display" id="hoursDisplay">5</div>
+      <div class="hours-label">hours per day</div>
+      <input type="range" id="hoursSlider" min="1" max="10" value="5" oninput="document.getElementById('hoursDisplay').textContent=this.value">
+      <div style="display:flex;justify-content:space-between;color:var(--muted);font-size:13px;margin-top:8px"><span>1 hr</span><span>10 hrs</span></div>
+    </div>
+
+    <!-- Step 4: Study Time -->
+    <div id="step4" class="step-section hidden">
+      <div class="time-cards" id="timeCards">
+        <div class="time-card" data-time="Morning" onclick="selectTime(this)">
+          <div class="tc-icon">🌅</div><div class="tc-label">Morning</div><div class="tc-desc">6 AM – 12 PM</div>
+        </div>
+        <div class="time-card" data-time="Afternoon" onclick="selectTime(this)">
+          <div class="tc-icon">☀️</div><div class="tc-label">Afternoon</div><div class="tc-desc">12 PM – 5 PM</div>
+        </div>
+        <div class="time-card" data-time="Evening" onclick="selectTime(this)">
+          <div class="tc-icon">🌆</div><div class="tc-label">Evening</div><div class="tc-desc">5 PM – 9 PM</div>
+        </div>
+        <div class="time-card" data-time="Night" onclick="selectTime(this)">
+          <div class="tc-icon">🌙</div><div class="tc-label">Night</div><div class="tc-desc">9 PM – 1 AM</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Step 5: Weak Subjects -->
+    <div id="step5" class="step-section hidden">
+      <div class="form-label mb-8">Be honest — which subjects need the most work? (AI will prioritize these)</div>
+      <div class="chips-grid" id="weakChips"></div>
+    </div>
+
+    <!-- Generating -->
+    <div id="stepGenerating" class="step-section hidden">
+      <div class="generating">
+        <div class="spinner"></div>
+        <div style="font-size:20px;font-weight:700;font-family:'Syne',sans-serif" id="genText">Analyzing your profile...</div>
+        <div style="color:var(--muted);font-size:14px;margin-top:8px">AI is building your personalized study plan</div>
+        <div style="margin-top:20px;display:flex;flex-direction:column;gap:8px" id="genSteps"></div>
+      </div>
+    </div>
+
+    <div class="ob-nav" id="obNav">
+      <button class="btn btn-ghost" id="backBtn" onclick="prevStep()" style="visibility:hidden">← Back</button>
+      <div style="color:var(--muted);font-size:13px" id="selCount">0 selected</div>
+      <button class="btn btn-primary" id="nextBtn" onclick="nextStep()">Next →</button>
+    </div>
+  </div>
+</div>
+<div id="toast-container"></div>
+<script src="../js/config.js"></script>
+<script src="../js/app.js"></script>
+<script>
+const PRESET_SUBJECTS = ['Mathematics','Physics','Chemistry','English','Biology','History','Geography','Computer Science','Economics','Accountancy'];
+let currentStep = 1;
+let selectedSubjects = ['Mathematics','Physics','Chemistry','English'];
+let examDates = {};
+let weakSubjects = ['Physics','Chemistry'];
+let preferredTime = 'Evening';
+
+function renderSubjectChips() {
+  const el = document.getElementById('subjectChips');
+  el.innerHTML = PRESET_SUBJECTS.map(s => `
+    <div class="chip ${selectedSubjects.includes(s)?'active':''}" data-subject="${s}" onclick="toggleSubject('${s}',this)">
+      ${s}
+    </div>`).join('');
+  updateCount();
+}
+
+function toggleSubject(name, el) {
+  const idx = selectedSubjects.indexOf(name);
+  if (idx > -1) selectedSubjects.splice(idx, 1);
+  else selectedSubjects.push(name);
+  el.classList.toggle('active');
+  updateCount();
+}
+
+function addCustomSubject() {
+  const inp = document.getElementById('customSubject');
+  const name = inp.value.trim();
+  if (!name) return;
+  if (!selectedSubjects.includes(name)) { selectedSubjects.push(name); PRESET_SUBJECTS.push(name); renderSubjectChips(); }
+  inp.value = '';
+}
+
+function updateCount() {
+  document.getElementById('selCount').textContent = `${selectedSubjects.length} selected`;
+}
+
+function renderExamDates() {
+  const el = document.getElementById('examDates');
+  el.innerHTML = selectedSubjects.map(s => {
+    const defaultDate = daysFromNow(45);
+    if (!examDates[s]) examDates[s] = defaultDate;
+    return `<div class="exam-row">
+      <div class="exam-subj">📖 ${s}</div>
+      <input type="date" class="form-input" style="width:160px" value="${examDates[s]}" min="${todayStr()}" onchange="examDates['${s}']=this.value">
+    </div>`;
+  }).join('');
+}
+
+function renderWeakChips() {
+  const el = document.getElementById('weakChips');
+  el.innerHTML = selectedSubjects.map(s => `
+    <div class="chip ${weakSubjects.includes(s)?'active':''}" onclick="toggleWeak('${s}',this)">${s}</div>`).join('');
+}
+
+function toggleWeak(name, el) {
+  const idx = weakSubjects.indexOf(name);
+  if (idx > -1) weakSubjects.splice(idx, 1);
+  else weakSubjects.push(name);
+  el.classList.toggle('active');
+}
+
+function selectTime(el) {
+  document.querySelectorAll('.time-card').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  preferredTime = el.dataset.time;
+}
+
+const STEP_INFO = [
+  null,
+  { label:'STEP 1 OF 5', title:'What are you studying?', sub:'Select all subjects you\'re preparing for' },
+  { label:'STEP 2 OF 5', title:'When are your exams?', sub:'Set exam dates so AI can prioritize correctly' },
+  { label:'STEP 3 OF 5', title:'How long can you study?', sub:'This determines how many sessions per day' },
+  { label:'STEP 4 OF 5', title:'When do you prefer to study?', sub:'AI will schedule sessions at your best time' },
+  { label:'STEP 5 OF 5', title:'Which subjects need more work?', sub:'AI gives extra daily slots to weak subjects' },
+];
+
+function goToStep(n) {
+  for (let i=1;i<=5;i++) {
+    document.getElementById('step'+i)?.classList.add('hidden');
+    document.getElementById('ps'+i).classList.remove('done');
+  }
+  for (let i=1;i<=n;i++) document.getElementById('ps'+i).classList.add('done');
+  document.getElementById('step'+n)?.classList.remove('hidden');
+  const info = STEP_INFO[n];
+  if(info) {
+    document.getElementById('stepLabel').textContent = info.label;
+    document.getElementById('stepTitle').textContent = info.title;
+    document.getElementById('stepSub').textContent = info.sub;
+  }
+  document.getElementById('backBtn').style.visibility = n > 1 ? 'visible' : 'hidden';
+  const nextBtn = document.getElementById('nextBtn');
+  nextBtn.textContent = n === 5 ? '🚀 Generate My Plan' : 'Next →';
+  if (n === 2) renderExamDates();
+  if (n === 5) renderWeakChips();
+  currentStep = n;
+  updateCount();
+}
+
+function nextStep() {
+  if (currentStep === 1 && selectedSubjects.length === 0) { showToast('Select at least one subject','warning'); return; }
+  if (currentStep === 4 && !preferredTime) { showToast('Please select a study time','warning'); return; }
+  if (currentStep < 5) { goToStep(currentStep + 1); return; }
+  generatePlan();
+}
+
+function prevStep() { if (currentStep > 1) goToStep(currentStep - 1); }
+
+async function generatePlan() {
+  document.getElementById('step5').classList.add('hidden');
+  document.getElementById('obNav').classList.add('hidden');
+  document.getElementById('stepGenerating').classList.remove('hidden');
+  document.getElementById('stepLabel').textContent = 'GENERATING';
+  document.getElementById('stepTitle').textContent = 'Building your AI study plan';
+  document.getElementById('stepSub').textContent = 'This takes just a moment...';
+  for(let i=1;i<=5;i++) document.getElementById('ps'+i).classList.add('done');
+
+  const steps = ['📊 Analyzing subject difficulty levels...','📅 Calculating exam priorities...','🔄 Applying spaced repetition rules...','🤖 Generating optimal sessions...','✅ Finalizing your personalized plan!'];
+  const stepsEl = document.getElementById('genSteps');
+  const dailyHours = parseInt(document.getElementById('hoursSlider').value);
+
+  const subjects = selectedSubjects.map(name => ({
+    name, difficulty: weakSubjects.includes(name) ? 'hard' : 'medium',
+    daysLeft: daysBetween(examDates[name] || daysFromNow(45)), examDate: examDates[name] || daysFromNow(45)
+  }));
+
+  for (let i=0;i<steps.length;i++) {
+    await new Promise(r => setTimeout(r, 700));
+    document.getElementById('genText').textContent = steps[i].split(' ').slice(1).join(' ');
+    const div = document.createElement('div');
+    div.innerHTML = `<span style="color:var(--success)">${steps[i]}</span>`;
+    div.style.fontSize='13px';
+    stepsEl.appendChild(div);
+  }
+
+  const plan = await Scheduler.generatePlan(subjects, { dailyHours, preferredTime, weakSubjects });
+  DB.set('subjects', subjects);
+  DB.set('studyPlan', plan);
+  DB.set('prefs', { dailyHours, preferredTime, weakSubjects });
+  DB.set('onboarded', true);
+  DB.set('streak', { count: 7, lastDate: new Date().toDateString() }); // Demo streak
+  DB.set('stats', { totalHours: 42, topicsCompleted: 18, studyScore: 73 });
+
+  showToast('Your AI study plan is ready! 🎉', 'success');
+  setTimeout(() => window.location.href = 'dashboard.html', 1200);
+}
+
+// Init
+document.addEventListener('DOMContentLoaded', () => {
+  renderSubjectChips();
+  goToStep(1);
+});
+</script>
+</body>
+</html>

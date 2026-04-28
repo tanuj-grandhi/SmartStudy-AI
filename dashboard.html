@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dashboard — SmartStudy AI</title>
+<link rel="stylesheet" href="../styles/main.css">
+<style>
+.welcome-banner {
+  background: linear-gradient(135deg, rgba(91,127,255,.2), rgba(139,92,246,.15));
+  border: 1px solid rgba(91,127,255,.3);
+  border-radius: 20px; padding: 28px 32px;
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 28px; gap: 20px; flex-wrap: wrap;
+}
+.welcome-text h2 { font-size: 26px; font-weight: 800; margin-bottom: 6px; }
+.welcome-text p { color: var(--muted); font-size: 14px; }
+.welcome-emoji { font-size: 56px; }
+
+.stats-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 28px; }
+.stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 20px; }
+.stat-label { font-size: 12px; color: var(--muted); font-weight: 600; letter-spacing: .5px; margin-bottom: 8px; }
+.stat-value { font-family: 'Syne', sans-serif; font-size: 32px; font-weight: 800; line-height: 1; }
+.stat-change { font-size: 12px; margin-top: 6px; }
+
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 28px; }
+.three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; margin-bottom: 28px; }
+
+.session-item {
+  display: flex; align-items: center; gap: 14px;
+  padding: 14px 0; border-bottom: 1px solid var(--border);
+  transition: opacity .2s;
+}
+.session-item:last-child { border-bottom: none; }
+.session-item.done { opacity: .5; }
+.session-checkbox {
+  width: 22px; height: 22px; border-radius: 50%;
+  border: 2px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; flex-shrink: 0;
+  transition: all .2s;
+}
+.session-checkbox.checked { background: var(--success); border-color: var(--success); }
+.session-info { flex: 1; }
+.session-subject { font-weight: 700; font-size: 14px; }
+.session-topic { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.session-dur { font-size: 12px; color: var(--accent); font-weight: 600; background: var(--accent-glow); padding: 3px 8px; border-radius: 6px; }
+
+.exam-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: 16px; padding: 20px; text-align: center;
+  transition: transform .2s;
+}
+.exam-card:hover { transform: translateY(-3px); }
+.exam-days { font-family: 'Syne', sans-serif; font-size: 40px; font-weight: 800; color: var(--accent); line-height: 1; }
+.exam-days.urgent { color: var(--danger); }
+.exam-days.soon { color: var(--warning); }
+.exam-name { font-weight: 700; font-size: 15px; margin: 8px 0 4px; }
+.exam-date-text { font-size: 12px; color: var(--muted); }
+
+.tip-card { background: linear-gradient(135deg, rgba(34,211,165,.08), rgba(91,127,255,.08)); border: 1px solid rgba(34,211,165,.2); border-radius: 16px; padding: 24px; }
+.tip-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.tip-badge { background: var(--success-glow); border: 1px solid var(--success); color: var(--success); font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 12px; }
+
+.weekly-progress { margin-bottom: 28px; }
+.week-days { display: grid; grid-template-columns: repeat(7,1fr); gap: 8px; margin-top: 12px; }
+.week-day-col { text-align: center; }
+.week-day-label { font-size: 11px; color: var(--muted); font-weight: 600; margin-bottom: 6px; }
+.week-day-bar-wrap { height: 80px; display: flex; align-items: flex-end; justify-content: center; }
+.week-day-bar { width: 28px; border-radius: 6px 6px 0 0; background: var(--border); transition: height 1s ease; position: relative; }
+.week-day-bar.filled { background: linear-gradient(180deg, var(--accent), rgba(91,127,255,.5)); }
+.week-day-bar.today { background: linear-gradient(180deg, var(--success), rgba(34,211,165,.5)); }
+.week-day-pct { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+@media(max-width:900px) { .stats-grid { grid-template-columns: repeat(2,1fr); } .three-col,.two-col { grid-template-columns: 1fr; } }
+@media(max-width:600px) { .stats-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body class="app-layout" style="display:block">
+<div class="app-layout">
+  <div id="sidebar-mount"></div>
+  <div class="main-content">
+    <div id="topbar-mount"></div>
+    <div class="page-body">
+
+      <!-- Welcome Banner -->
+      <div class="welcome-banner">
+        <div class="welcome-text">
+          <h2>Good <span id="greeting">morning</span>, <span id="userName">Priya</span>! 👋</h2>
+          <p id="welcomeSub">You have <strong id="todayCount">0</strong> sessions planned today. Let's crush it!</p>
+        </div>
+        <div class="welcome-emoji" id="welcomeEmoji">📚</div>
+      </div>
+
+      <!-- Quick Stats -->
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-label">⏱ TOTAL HOURS</div>
+          <div class="stat-value text-accent" id="totalHours">42</div>
+          <div class="stat-change text-success">↑ 3.5 hrs this week</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">✅ TOPICS DONE</div>
+          <div class="stat-value" style="color:var(--success)" id="topicsDone">18</div>
+          <div class="stat-change text-success">↑ 4 topics this week</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">🔥 STREAK</div>
+          <div class="stat-value" style="color:var(--warning)" id="streakVal">7</div>
+          <div class="stat-change text-warning">days in a row</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">⭐ STUDY SCORE</div>
+          <div class="stat-value text-accent" id="scoreVal">73</div>
+          <div class="stat-change text-muted">/100 · Keep going!</div>
+        </div>
+      </div>
+
+      <!-- Weekly Progress -->
+      <div class="card weekly-progress">
+        <div class="section-header">
+          <div class="section-title">Weekly Progress</div>
+          <div id="weekPct" class="text-accent font-bold">0%</div>
+        </div>
+        <div class="progress-bar mb-16"><div class="progress-fill" id="weekFill" style="width:0%"></div></div>
+        <div class="week-days" id="weekDays"></div>
+      </div>
+
+      <div class="two-col">
+        <!-- Today's Sessions -->
+        <div class="card">
+          <div class="section-header">
+            <div class="section-title">📋 Today's Sessions</div>
+            <span class="badge badge-accent" id="sessionBadge">Loading...</span>
+          </div>
+          <div id="sessionsList">
+            <div class="skeleton" style="height:60px;margin-bottom:10px"></div>
+            <div class="skeleton" style="height:60px;margin-bottom:10px"></div>
+            <div class="skeleton" style="height:60px"></div>
+          </div>
+        </div>
+
+        <!-- Exam Countdown -->
+        <div class="card">
+          <div class="section-header"><div class="section-title">📅 Exam Countdown</div></div>
+          <div class="grid-2" id="examCards" style="gap:12px">
+            <div class="skeleton" style="height:120px;border-radius:16px"></div>
+            <div class="skeleton" style="height:120px;border-radius:16px"></div>
+            <div class="skeleton" style="height:120px;border-radius:16px"></div>
+            <div class="skeleton" style="height:120px;border-radius:16px"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI Tip -->
+      <div class="tip-card">
+        <div class="tip-header">
+          <span style="font-size:24px">💡</span>
+          <span class="tip-badge">AI TIP OF THE DAY</span>
+        </div>
+        <p id="aiTip" style="font-size:15px;line-height:1.7">Loading your personalized tip...</p>
+        <button class="btn btn-ghost btn-sm" style="margin-top:12px" onclick="refreshTip()">🔄 New Tip</button>
+      </div>
+
+    </div><!-- end page-body -->
+  </div>
+</div>
+<div id="toast-container"></div>
+<script src="../js/config.js"></script>
+<script src="../js/app.js"></script>
+<script>
+let plan = [], subjects = [], stats = {};
+
+function initDemoData() {
+  const today = todayStr();
+  if (!DB.get('user')) {
+    DB.set('user', { uid:'demo-001', name:'Priya Sharma', email:'priya@example.com', studentType:'undergraduate', avatar:'PS' });
+    DB.set('sessionToken','tok-demo');
+    DB.set('streak', { count:7, lastDate: new Date().toDateString() });
+    DB.set('stats', { totalHours:42, topicsCompleted:18, studyScore:73 });
+    DB.set('onboarded', true);
+  }
+
+  if (!DB.get('subjects')) {
+    DB.set('subjects', [
+      { name:'Mathematics', difficulty:'medium', daysLeft:45, examDate: daysFromNow(45) },
+      { name:'Physics', difficulty:'hard', daysLeft:45, examDate: daysFromNow(45) },
+      { name:'Chemistry', difficulty:'hard', daysLeft:45, examDate: daysFromNow(45) },
+      { name:'English', difficulty:'easy', daysLeft:45, examDate: daysFromNow(45) }
+    ]);
+    DB.set('prefs', { dailyHours:5, preferredTime:'Evening', weakSubjects:['Physics','Chemistry'] });
+  }
+
+  if (!DB.get('studyPlan')) {
+    const subs = DB.get('subjects');
+    const prefs = DB.get('prefs');
+    Scheduler.generatePlan(subs, prefs).then(p => {
+      DB.set('studyPlan', p);
+      renderSessions(p);
+    });
+  }
+}
+
+function renderSessions(planData) {
+  plan = planData;
+  const dayIdx = (new Date().getDay() + 6) % 7;
+  const today = plan[dayIdx] || { sessions: [] };
+  const sessions = today.sessions;
+
+  document.getElementById('sessionBadge').textContent = `${sessions.filter(s=>s.status==='done').length}/${sessions.length} done`;
+  document.getElementById('todayCount').textContent = sessions.length;
+
+  const COLORS = { Mathematics:'#5B7FFF', Physics:'#8B5CF6', Chemistry:'#22D3A5', English:'#F59E0B' };
+
+  document.getElementById('sessionsList').innerHTML = sessions.length ? sessions.map((s,i) => `
+    <div class="session-item ${s.status==='done'?'done':''}" id="sess-${i}">
+      <div class="session-checkbox ${s.status==='done'?'checked':''}" onclick="toggleSession(${i})" style="border-color:${COLORS[s.subject]||'var(--accent)'}">
+        ${s.status==='done'?'<span style="color:#fff;font-size:12px">✓</span>':''}
+      </div>
+      <div class="session-info">
+        <div class="session-subject" style="color:${COLORS[s.subject]||'var(--accent)'}">📖 ${s.subject}</div>
+        <div class="session-topic">${s.topic}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+        <span class="session-dur">⏱ ${s.duration} min</span>
+        <span class="badge badge-${s.difficulty}">${s.difficulty}</span>
+      </div>
+    </div>`).join('') : '<div style="text-align:center;color:var(--muted);padding:32px 0">🎉 No sessions today — enjoy your rest day!</div>';
+
+  updateWeekProgress();
+}
+
+function toggleSession(idx) {
+  const plan = DB.get('studyPlan');
+  const dayIdx = (new Date().getDay() + 6) % 7;
+  const session = plan[dayIdx].sessions[idx];
+  session.status = session.status === 'done' ? 'pending' : 'done';
+  DB.set('studyPlan', plan);
+
+  // Update streak
+  const hasDone = plan[dayIdx].sessions.some(s => s.status === 'done');
+  if (hasDone) StudyScore.updateStreak();
+  renderSessions(plan);
+
+  // Update score
+  const score = StudyScore.calculate(plan);
+  document.getElementById('scoreVal').textContent = score || DB.get('stats',{}).studyScore || 73;
+  showToast(session.status === 'done' ? '✅ Session marked complete!' : 'Session unmarked', session.status === 'done' ? 'success' : 'info');
+}
+
+function renderExamCards() {
+  const subs = DB.get('subjects') || [];
+  document.getElementById('examCards').innerHTML = subs.map(s => {
+    const days = daysBetween(s.examDate || daysFromNow(45));
+    const cls = days <= 7 ? 'urgent' : days <= 14 ? 'soon' : '';
+    return `<div class="exam-card">
+      <div class="exam-days ${cls}">${days}</div>
+      <div class="exam-name">${s.name}</div>
+      <div class="exam-date-text">days remaining</div>
+    </div>`;
+  }).join('');
+}
+
+function updateWeekProgress() {
+  const planData = DB.get('studyPlan') || [];
+  const days = ['M','T','W','T','F','S','S'];
+  const todayIdx = (new Date().getDay() + 6) % 7;
+  let totalSessions = 0, doneSessions = 0;
+
+  document.getElementById('weekDays').innerHTML = days.map((d,i) => {
+    const dayData = planData[i] || { sessions:[] };
+    const total = dayData.sessions.length;
+    const done = dayData.sessions.filter(s=>s.status==='done').length;
+    totalSessions += total; doneSessions += done;
+    const pct = total ? Math.round((done/total)*100) : 0;
+    const h = Math.max(8, pct * 0.8);
+    const cls = i < todayIdx ? 'filled' : i === todayIdx ? 'today' : '';
+    return `<div class="week-day-col">
+      <div class="week-day-label">${d}</div>
+      <div class="week-day-bar-wrap">
+        <div class="week-day-bar ${cls} ${i<=todayIdx&&total?cls||'filled':''}" style="height:${i<=todayIdx?h:4}px" data-target="${h}"></div>
+      </div>
+      <div class="week-day-pct">${i<=todayIdx&&total?pct+'%':'-'}</div>
+    </div>`;
+  }).join('');
+
+  const weekPct = totalSessions ? Math.round((doneSessions/totalSessions)*100) : 0;
+  document.getElementById('weekPct').textContent = weekPct + '%';
+  setTimeout(() => document.getElementById('weekFill').style.width = weekPct + '%', 100);
+}
+
+let tipIdx = Math.floor(Math.random() * AI_TIPS.length);
+function refreshTip() {
+  tipIdx = (tipIdx + 1) % AI_TIPS.length;
+  document.getElementById('aiTip').textContent = AI_TIPS[tipIdx];
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  await initFirebase();
+  initDemoData();
+
+  const user = Auth.current() || { name: 'Priya Sharma', avatar: 'PS' };
+  const h = new Date().getHours();
+  document.getElementById('greeting').textContent = h<12?'morning':h<17?'afternoon':'evening';
+  document.getElementById('userName').textContent = user.name.split(' ')[0];
+  document.getElementById('welcomeEmoji').textContent = h<12?'☀️':h<17?'🌤':h<20?'🌆':'🌙';
+
+  const statsData = DB.get('stats', { totalHours:42, topicsCompleted:18, studyScore:73 });
+  document.getElementById('totalHours').textContent = statsData.totalHours;
+  document.getElementById('topicsDone').textContent = statsData.topicsCompleted;
+  document.getElementById('scoreVal').textContent = statsData.studyScore;
+  document.getElementById('streakVal').textContent = StudyScore.getStreak();
+
+  const planData = DB.get('studyPlan');
+  if (planData) {
+    setTimeout(() => renderSessions(planData), 600);
+  } else {
+    const subs = DB.get('subjects') || [];
+    const prefs = DB.get('prefs') || { dailyHours:5, preferredTime:'Evening', weakSubjects:['Physics','Chemistry'] };
+    const generated = await Scheduler.generatePlan(subs, prefs);
+    DB.set('studyPlan', generated);
+    setTimeout(() => renderSessions(generated), 600);
+  }
+
+  setTimeout(() => renderExamCards(), 400);
+  document.getElementById('aiTip').textContent = AI_TIPS[tipIdx];
+  renderLayout('dashboard', 'Dashboard');
+});
+</script>
+</body>
+</html>

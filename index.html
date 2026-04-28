@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SmartStudy AI — Study Smarter, Not Harder</title>
+<meta name="description" content="AI-powered study planner that builds your perfect schedule, tracks your progress, and keeps you motivated. Study smarter, not harder.">
+<link rel="stylesheet" href="styles/main.css">
+<style>
+/* ── LANDING SPECIFIC ── */
+body { background: var(--navy); }
+
+/* Hero */
+.hero {
+  min-height: 100vh;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center;
+  padding: 80px 20px 60px;
+  position: relative;
+  overflow: hidden;
+}
+.hero-bg {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(91,127,255,.18) 0%, transparent 70%);
+  pointer-events: none;
+}
+.hero-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(80px);
+  pointer-events: none;
+  animation: float 8s ease-in-out infinite;
+}
+.orb1 { width:400px;height:400px; background:rgba(91,127,255,.12); top:-100px; left:-100px; }
+.orb2 { width:300px;height:300px; background:rgba(34,211,165,.08); bottom:0; right:-50px; animation-delay:3s; }
+@keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-20px)} }
+
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 8px;
+  background: var(--accent-glow); border: 1px solid var(--accent);
+  color: var(--accent); padding: 6px 16px; border-radius: 20px;
+  font-size: 13px; font-weight: 600; margin-bottom: 24px;
+  animation: fadeInUp .6s ease;
+}
+.hero-title {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(44px, 7vw, 80px);
+  font-weight: 800; line-height: 1.1;
+  margin-bottom: 20px;
+  animation: fadeInUp .7s ease;
+}
+.hero-title .accent { color: var(--accent); }
+.hero-title .gradient {
+  background: linear-gradient(135deg, var(--accent), #8B5CF6, var(--success));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+}
+.hero-sub {
+  font-size: clamp(16px, 2.5vw, 20px);
+  color: var(--muted); max-width: 600px;
+  margin: 0 auto 40px; line-height: 1.7;
+  animation: fadeInUp .8s ease;
+}
+.hero-cta { display:flex; gap:16px; flex-wrap:wrap; justify-content:center; animation: fadeInUp .9s ease; }
+.btn-xl {
+  padding: 16px 36px; font-size: 16px; border-radius: 14px;
+  font-family: 'DM Sans', sans-serif; font-weight: 700;
+}
+
+.hero-stats {
+  display: flex; gap: 40px; flex-wrap: wrap; justify-content: center;
+  margin-top: 64px; animation: fadeInUp 1s ease;
+}
+.hero-stat { text-align: center; }
+.hero-stat-num { font-family:'Syne',sans-serif; font-size: 32px; font-weight: 800; color: var(--accent); }
+.hero-stat-label { font-size: 13px; color: var(--muted); }
+
+@keyframes fadeInUp {
+  from { opacity:0; transform: translateY(24px); }
+  to   { opacity:1; transform: translateY(0); }
+}
+
+/* Features */
+.section { padding: 100px 20px; }
+.section-center { text-align: center; max-width: 1100px; margin: 0 auto; }
+.section-tag {
+  display: inline-block;
+  background: var(--accent-glow); border: 1px solid var(--accent);
+  color: var(--accent); padding: 4px 14px; border-radius: 20px;
+  font-size: 12px; font-weight: 700; letter-spacing: 1px;
+  margin-bottom: 16px; text-transform: uppercase;
+}
+.section-heading {
+  font-family: 'Syne', sans-serif;
+  font-size: clamp(28px, 4vw, 48px); font-weight: 800;
+  margin-bottom: 16px;
+}
+.section-desc { color: var(--muted); font-size: 17px; max-width: 580px; margin: 0 auto 60px; line-height: 1.7; }
+
+.features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px; }
+.feature-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px; padding: 32px;
+  text-align: left;
+  transition: transform .3s, box-shadow .3s, border-color .3s;
+  cursor: default;
+}
+.feature-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 20px 60px rgba(0,0,0,.3);
+  border-color: var(--accent);
+}
+.feature-icon {
+  width: 56px; height: 56px;
+  border-radius: 16px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28px; margin-bottom: 20px;
+}
+.feature-title { font-family:'Syne',sans-serif; font-size: 18px; font-weight: 700; margin-bottom: 10px; }
+.feature-desc { color: var(--muted); font-size: 14px; line-height: 1.7; }
+
+/* How It Works */
+.hiw-section { background: var(--surface); border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.steps-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 40px; }
+.step { position: relative; text-align: center; }
+.step-num {
+  width: 64px; height: 64px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), #8B5CF6);
+  color: #fff; font-family:'Syne',sans-serif; font-size: 24px; font-weight: 800;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 20px;
+  box-shadow: 0 8px 32px var(--accent-glow);
+}
+.step-arrow {
+  position: absolute; top: 32px; right: -20px;
+  color: var(--border); font-size: 24px;
+}
+.step-title { font-family:'Syne',sans-serif; font-size: 18px; font-weight: 700; margin-bottom: 10px; }
+.step-desc { color: var(--muted); font-size: 14px; line-height: 1.7; }
+
+/* Testimonials */
+.testimonials-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; }
+.testi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px; padding: 28px;
+  transition: transform .3s;
+}
+.testi-card:hover { transform: translateY(-4px); }
+.stars { color: var(--warning); margin-bottom: 16px; font-size: 18px; }
+.testi-text { color: var(--text); font-size: 15px; line-height: 1.7; margin-bottom: 20px; font-style: italic; }
+.testi-author { display: flex; align-items: center; gap: 12px; }
+.testi-avatar {
+  width: 44px; height: 44px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), #8B5CF6);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 16px;
+}
+.testi-name { font-weight: 700; font-size: 15px; }
+.testi-role { font-size: 12px; color: var(--muted); }
+
+/* CTA Banner */
+.cta-banner {
+  background: linear-gradient(135deg, rgba(91,127,255,.15), rgba(139,92,246,.1));
+  border: 1px solid rgba(91,127,255,.3);
+  border-radius: 24px; padding: 64px 40px;
+  text-align: center;
+}
+
+/* Footer */
+footer {
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  padding: 48px 40px 32px;
+}
+.footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 48px; max-width: 1100px; margin: 0 auto 40px; }
+.footer-logo { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+.footer-desc { color: var(--muted); font-size: 14px; line-height: 1.7; }
+.footer-col-title { font-family:'Syne',sans-serif; font-weight: 700; margin-bottom: 16px; font-size: 14px; }
+.footer-links { display: flex; flex-direction: column; gap: 10px; }
+.footer-links a { color: var(--muted); font-size: 14px; transition: color .2s; }
+.footer-links a:hover { color: var(--accent); }
+.footer-bottom { display: flex; justify-content: space-between; align-items: center; padding-top: 24px; border-top: 1px solid var(--border); max-width: 1100px; margin: 0 auto; }
+.footer-bottom-text { color: var(--muted); font-size: 13px; }
+
+/* Nav */
+.landing-nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 200;
+  padding: 16px 40px;
+  display: flex; align-items: center; gap: 24px;
+  background: rgba(10,12,20,.85);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+}
+.nav-logo { font-family:'Syne',sans-serif; font-weight: 800; font-size: 20px; flex: 1; }
+.nav-logo span { color: var(--accent); }
+.nav-links { display: flex; gap: 8px; align-items: center; }
+.nav-links a {
+  color: var(--muted); font-size: 14px; font-weight: 500;
+  padding: 7px 14px; border-radius: 8px; transition: all .2s;
+}
+.nav-links a:hover { color: var(--text); background: var(--surface2); }
+
+@media(max-width:768px) {
+  .footer-grid { grid-template-columns: 1fr 1fr; }
+  .step-arrow { display: none; }
+  .landing-nav .nav-links { display: none; }
+  .landing-nav { padding: 16px 20px; }
+}
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav class="landing-nav">
+  <div class="nav-logo">Smart<span>Study</span> AI</div>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#how-it-works">How It Works</a>
+    <a href="#testimonials">Testimonials</a>
+  </div>
+  <div style="display:flex;gap:10px">
+    <a href="pages/login.html" class="btn btn-ghost btn-sm">Login</a>
+    <a href="pages/signup.html" class="btn btn-primary btn-sm">Get Started</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-orb orb1"></div>
+  <div class="hero-orb orb2"></div>
+  <div class="hero-badge">🚀 AI-Powered Study Planning</div>
+  <h1 class="hero-title">
+    Study <span class="gradient">Smarter</span>,<br>Not Harder
+  </h1>
+  <p class="hero-sub">SmartStudy AI builds your perfect study schedule, tracks your progress with spaced repetition, and adapts to how you learn — powered by real AI.</p>
+  <div class="hero-cta">
+    <a href="pages/signup.html" class="btn btn-primary btn-xl">🎯 Get Started Free</a>
+    <a href="#how-it-works" class="btn btn-ghost btn-xl">▶ See How It Works</a>
+  </div>
+  <div class="hero-stats">
+    <div class="hero-stat"><div class="hero-stat-num">50K+</div><div class="hero-stat-label">Students Using</div></div>
+    <div class="hero-stat"><div class="hero-stat-num">92%</div><div class="hero-stat-label">Better Grades</div></div>
+    <div class="hero-stat"><div class="hero-stat-num">4.9★</div><div class="hero-stat-label">Average Rating</div></div>
+    <div class="hero-stat"><div class="hero-stat-num">3x</div><div class="hero-stat-label">More Retention</div></div>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="section" id="features">
+  <div class="section-center">
+    <div class="section-tag">✨ Features</div>
+    <h2 class="section-heading">Everything you need to excel</h2>
+    <p class="section-desc">A complete AI-powered toolkit designed for serious students who want real results.</p>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(91,127,255,.15)">🧠</div>
+        <div class="feature-title">AI Study Plans</div>
+        <div class="feature-desc">Our AI analyzes your subjects, exam dates, and weak areas to build a personalized daily schedule. No guesswork needed.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(34,211,165,.15)">🔄</div>
+        <div class="feature-title">Spaced Repetition</div>
+        <div class="feature-desc">Topics you study today are automatically scheduled for review after 3, 7, and 14 days — exactly when you're about to forget them.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(245,158,11,.15)">🔥</div>
+        <div class="feature-title">Streak System</div>
+        <div class="feature-desc">Build momentum with daily streaks. Miss a day? The AI adapts your plan and helps you bounce back without losing progress.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(139,92,246,.15)">📊</div>
+        <div class="feature-title">Deep Analytics</div>
+        <div class="feature-desc">Visualize your study hours, performance trends, and subject-wise progress with beautiful charts and a GitHub-style heatmap.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(236,72,153,.15)">🤖</div>
+        <div class="feature-title">AI Chat Assistant</div>
+        <div class="feature-desc">Stuck on a concept? Ask the AI chatbot. It can explain topics, motivate you, answer study questions, and suggest resources.</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon" style="background:rgba(239,68,68,.15)">⚡</div>
+        <div class="feature-title">Smart Rescheduling</div>
+        <div class="feature-desc">Missed a session? The AI automatically redistributes your missed topics into future slots so nothing falls through the cracks.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="section hiw-section" id="how-it-works">
+  <div class="section-center">
+    <div class="section-tag">📖 Process</div>
+    <h2 class="section-heading">Up and running in 3 steps</h2>
+    <p class="section-desc">Start your AI-powered study journey in under 5 minutes.</p>
+    <div class="steps-grid">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-arrow">→</div>
+        <div class="step-title">Set Up Your Profile</div>
+        <div class="step-desc">Tell us your subjects, exam dates, how many hours you can study, and which topics are hardest for you.</div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-arrow">→</div>
+        <div class="step-title">AI Builds Your Plan</div>
+        <div class="step-desc">Our AI instantly generates a personalized 7-day study plan — prioritizing weak subjects and upcoming exams.</div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-title">Study & Track Progress</div>
+        <div class="step-desc">Follow your plan, check off sessions, and watch the AI adapt in real-time as you progress toward your goals.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TESTIMONIALS -->
+<section class="section" id="testimonials">
+  <div class="section-center">
+    <div class="section-tag">💬 Testimonials</div>
+    <h2 class="section-heading">Students love SmartStudy AI</h2>
+    <p class="section-desc">Join thousands of students who transformed their study habits.</p>
+    <div class="testimonials-grid">
+      <div class="testi-card">
+        <div class="stars">★★★★★</div>
+        <div class="testi-text">"I went from failing Physics to scoring 88% in my finals. The AI figured out exactly what I needed to revise and when. Genuinely life-changing!"</div>
+        <div class="testi-author">
+          <div class="testi-avatar">PS</div>
+          <div><div class="testi-name">Priya Sharma</div><div class="testi-role">B.Sc. Physics, Year 2</div></div>
+        </div>
+      </div>
+      <div class="testi-card">
+        <div class="stars">★★★★★</div>
+        <div class="testi-text">"The spaced repetition alone is worth it. I used to forget everything a week after studying. Now it sticks. My study score went from 45 to 91 in 3 weeks."</div>
+        <div class="testi-author">
+          <div class="testi-avatar" style="background:linear-gradient(135deg,#22D3A5,#06B6D4)">AK</div>
+          <div><div class="testi-name">Arjun Kumar</div><div class="testi-role">JEE Aspirant</div></div>
+        </div>
+      </div>
+      <div class="testi-card">
+        <div class="stars">★★★★★</div>
+        <div class="testi-text">"The AI chatbot helped me understand Organic Chemistry at 11pm when I couldn't reach my tutor. It explained ring reactions better than my textbook!"</div>
+        <div class="testi-author">
+          <div class="testi-avatar" style="background:linear-gradient(135deg,#F59E0B,#EF4444)">MR</div>
+          <div><div class="testi-name">Meera Rao</div><div class="testi-role">NEET Aspirant</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA BANNER -->
+<section class="section" style="padding-top:0">
+  <div class="section-center">
+    <div class="cta-banner">
+      <div class="section-tag">🎓 Start Today</div>
+      <h2 class="section-heading">Ready to ace your exams?</h2>
+      <p class="section-desc">Join 50,000+ students using SmartStudy AI to study smarter every day.</p>
+      <a href="pages/signup.html" class="btn btn-primary btn-xl">Create Free Account →</a>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-grid">
+    <div>
+      <div class="footer-logo">
+        <div class="logo-icon" style="width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#8B5CF6);display:flex;align-items:center;justify-content:center;font-size:18px">🎓</div>
+        <span style="font-family:'Syne',sans-serif;font-weight:800;font-size:18px">Smart<span style="color:var(--accent)">Study</span> AI</span>
+      </div>
+      <p class="footer-desc">The AI-powered study planner built for serious students. Study smarter, not harder.</p>
+    </div>
+    <div>
+      <div class="footer-col-title">Product</div>
+      <div class="footer-links">
+        <a href="#features">Features</a>
+        <a href="#how-it-works">How It Works</a>
+        <a href="pages/signup.html">Get Started</a>
+      </div>
+    </div>
+    <div>
+      <div class="footer-col-title">Resources</div>
+      <div class="footer-links">
+        <a href="#">Study Tips Blog</a>
+        <a href="#">Help Center</a>
+        <a href="#">API Docs</a>
+      </div>
+    </div>
+    <div>
+      <div class="footer-col-title">Legal</div>
+      <div class="footer-links">
+        <a href="#">Privacy Policy</a>
+        <a href="#">Terms of Service</a>
+        <a href="#">Cookie Policy</a>
+      </div>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <div class="footer-bottom-text">© 2025 SmartStudy AI. All rights reserved.</div>
+    <div style="display:flex;gap:16px">
+      <a href="#" style="color:var(--muted);font-size:20px;transition:color .2s" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--muted)'">𝕏</a>
+      <a href="#" style="color:var(--muted);font-size:20px;transition:color .2s" onmouseover="this.style.color='var(--accent)'" onmouseout="this.style.color='var(--muted)'">in</a>
+    </div>
+  </div>
+</footer>
+<div id="toast-container"></div>
+</body>
+</html>

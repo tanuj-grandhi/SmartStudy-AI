@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sign Up — SmartStudy AI</title>
+<link rel="stylesheet" href="../styles/main.css">
+<style>
+.auth-wrap {
+  min-height:100vh; display:flex; align-items:center; justify-content:center;
+  padding:40px 20px;
+  background: radial-gradient(ellipse 80% 60% at 50% 0%, rgba(91,127,255,.12) 0%, transparent 70%);
+}
+.auth-card {
+  width:100%; max-width:460px;
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:24px; padding:40px;
+}
+.auth-logo { text-align:center; margin-bottom:32px; }
+.auth-logo .logo-icon { width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,var(--accent),#8B5CF6);display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 12px; }
+.auth-logo h1 { font-size:26px;font-weight:800; }
+.auth-logo p { color:var(--muted);font-size:14px;margin-top:4px; }
+.auth-form { display:flex;flex-direction:column;gap:20px; }
+.form-row { display:grid;grid-template-columns:1fr 1fr;gap:16px; }
+.auth-footer { text-align:center;margin-top:24px;font-size:14px;color:var(--muted); }
+.auth-footer a { color:var(--accent);font-weight:600; }
+.divider-line { display:flex;align-items:center;gap:12px;margin:4px 0; }
+.divider-line::before,.divider-line::after { content:'';flex:1;height:1px;background:var(--border); }
+.divider-line span { color:var(--muted);font-size:12px; }
+.strength-bar { display:flex;gap:4px;margin-top:6px; }
+.strength-seg { flex:1;height:3px;border-radius:2px;background:var(--border);transition:background .3s; }
+.strength-label { font-size:11px;color:var(--muted);margin-top:4px;text-align:right; }
+</style>
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="logo-icon">🎓</div>
+      <h1>Create your account</h1>
+      <p>Start your AI-powered study journey today</p>
+    </div>
+    <form class="auth-form" id="signupForm" novalidate>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">First Name</label>
+          <input class="form-input" id="firstName" placeholder="Priya" required>
+          <span class="form-error hidden" id="err-firstName">Required</span>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Last Name</label>
+          <input class="form-input" id="lastName" placeholder="Sharma" required>
+          <span class="form-error hidden" id="err-lastName">Required</span>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input class="form-input" type="email" id="email" placeholder="priya@example.com" required>
+        <span class="form-error hidden" id="err-email">Enter a valid email</span>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-input" type="password" id="password" placeholder="Min 8 characters" required oninput="checkStrength(this.value)">
+        <div class="strength-bar">
+          <div class="strength-seg" id="s1"></div>
+          <div class="strength-seg" id="s2"></div>
+          <div class="strength-seg" id="s3"></div>
+          <div class="strength-seg" id="s4"></div>
+        </div>
+        <div class="strength-label" id="strengthLabel">Enter password</div>
+        <span class="form-error hidden" id="err-password">Min 8 characters required</span>
+      </div>
+      <div class="form-group">
+        <label class="form-label">I am a...</label>
+        <select class="form-input form-select" id="studentType" required>
+          <option value="">Select student type</option>
+          <option value="school">School Student (Grade 9–12)</option>
+          <option value="jee">JEE / NEET Aspirant</option>
+          <option value="undergraduate">Undergraduate Student</option>
+          <option value="postgraduate">Postgraduate Student</option>
+          <option value="competitive">Competitive Exam Prep</option>
+          <option value="other">Other</option>
+        </select>
+        <span class="form-error hidden" id="err-type">Please select a type</span>
+      </div>
+      <div style="display:flex;align-items:flex-start;gap:10px;font-size:13px;color:var(--muted)">
+        <input type="checkbox" id="agree" style="margin-top:3px;accent-color:var(--accent)">
+        <label for="agree">I agree to the <a href="#" style="color:var(--accent)">Terms of Service</a> and <a href="#" style="color:var(--accent)">Privacy Policy</a></label>
+      </div>
+      <button type="submit" class="btn btn-primary btn-full" id="submitBtn">
+        <span id="submitText">Create Free Account →</span>
+        <span id="submitSpinner" class="hidden">⏳ Creating account...</span>
+      </button>
+    </form>
+    <div class="auth-footer">Already have an account? <a href="login.html">Log in</a></div>
+  </div>
+</div>
+<div id="toast-container"></div>
+<script src="../js/config.js"></script>
+<script src="../js/app.js"></script>
+<script>
+function checkStrength(pw) {
+  const segs = [document.getElementById('s1'),document.getElementById('s2'),document.getElementById('s3'),document.getElementById('s4')];
+  const lbl = document.getElementById('strengthLabel');
+  const colors = ['var(--danger)','var(--warning)','var(--accent)','var(--success)'];
+  const labels = ['Weak','Fair','Good','Strong'];
+  let score = 0;
+  if (pw.length >= 8) score++;
+  if (/[A-Z]/.test(pw)) score++;
+  if (/[0-9]/.test(pw)) score++;
+  if (/[^A-Za-z0-9]/.test(pw)) score++;
+  segs.forEach((s,i) => s.style.background = i < score ? colors[Math.max(0,score-1)] : 'var(--border)');
+  lbl.textContent = pw ? labels[Math.max(0,score-1)] : 'Enter password';
+  lbl.style.color = pw ? colors[Math.max(0,score-1)] : 'var(--muted)';
+}
+
+document.getElementById('signupForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const fn = document.getElementById('firstName').value.trim();
+  const ln = document.getElementById('lastName').value.trim();
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  const type = document.getElementById('studentType').value;
+  const agree = document.getElementById('agree').checked;
+  let valid = true;
+
+  const validate = (id, errId, condition) => {
+    const el = document.getElementById(id);
+    const err = document.getElementById(errId);
+    if (!condition) { el.classList.add('error'); err.classList.remove('hidden'); valid = false; }
+    else { el.classList.remove('error'); err.classList.add('hidden'); }
+  };
+
+  validate('firstName','err-firstName', !!fn);
+  validate('lastName','err-lastName', !!ln);
+  validate('email','err-email', /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email));
+  validate('password','err-password', password.length >= 8);
+  validate('studentType','err-type', !!type);
+
+  if (!agree) { showToast('Please accept the Terms of Service', 'warning'); valid = false; }
+  if (!valid) return;
+
+  document.getElementById('submitText').classList.add('hidden');
+  document.getElementById('submitSpinner').classList.remove('hidden');
+  document.getElementById('submitBtn').disabled = true;
+
+  try {
+    await initFirebase();
+    const user = await Auth.signup(`${fn} ${ln}`, email, password, type);
+    DB.set('sessionToken', 'tok-' + Date.now());
+    DB.set('onboarded', false);
+    showToast(`Welcome, ${fn}! 🎉 Setting up your profile...`, 'success');
+    setTimeout(() => window.location.href = 'onboarding.html', 1200);
+  } catch(err) {
+    showToast(err.message || 'Signup failed. Please try again.', 'error');
+    document.getElementById('submitText').classList.remove('hidden');
+    document.getElementById('submitSpinner').classList.add('hidden');
+    document.getElementById('submitBtn').disabled = false;
+  }
+});
+</script>
+</body>
+</html>

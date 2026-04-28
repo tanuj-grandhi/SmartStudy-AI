@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Study Plan — SmartStudy AI</title>
+<link rel="stylesheet" href="../styles/main.css">
+<style>
+.day-tabs { display:flex; gap:6px; margin-bottom:24px; flex-wrap:wrap; }
+.day-tab {
+  padding:8px 18px; border-radius:10px; font-size:13px; font-weight:600;
+  border:1px solid var(--border); background:var(--surface2); color:var(--muted);
+  cursor:pointer; transition:all .2s;
+}
+.day-tab:hover { border-color:var(--accent); color:var(--accent); }
+.day-tab.active { background:var(--accent); color:#fff; border-color:var(--accent); }
+.day-tab.today-tab { border-color:var(--success); }
+.day-tab.today-tab.active { background:var(--success); color:#0A0C14; border-color:var(--success); }
+
+.session-card {
+  background:var(--surface2); border:1px solid var(--border);
+  border-radius:14px; padding:18px 20px;
+  display:flex; align-items:center; gap:16px; margin-bottom:12px;
+  transition:all .2s;
+  border-left: 3px solid var(--subj-color, var(--accent));
+}
+.session-card:hover { transform:translateX(4px); box-shadow:0 4px 20px rgba(0,0,0,.2); }
+.session-card.done { opacity:.6; }
+.session-card.rescheduled { border-left-color: var(--warning); }
+
+.session-card-info { flex:1; }
+.sc-subject { font-weight:700; font-size:15px; margin-bottom:4px; }
+.sc-topic { font-size:13px; color:var(--muted); }
+.sc-meta { display:flex; gap:8px; margin-top:8px; align-items:center; flex-wrap:wrap; }
+.sc-dur { font-size:12px; color:var(--accent); background:var(--accent-glow); padding:3px 8px; border-radius:6px; font-weight:600; }
+
+.session-actions { display:flex; flex-direction:column; gap:8px; flex-shrink:0; }
+
+.progress-rings { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:16px; }
+.ring-card { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:20px; text-align:center; }
+.ring-svg { width:80px; height:80px; margin:0 auto 12px; }
+.ring-bg { fill:none; stroke:var(--border); stroke-width:6; }
+.ring-fill { fill:none; stroke-width:6; stroke-linecap:round; transform:rotate(-90deg); transform-origin:50% 50%; transition:stroke-dashoffset 1.2s ease; }
+.ring-pct { font-family:'Syne',sans-serif; font-size:15px; font-weight:800; }
+.ring-label { font-size:13px; font-weight:600; margin-bottom:4px; }
+.ring-sub { font-size:11px; color:var(--muted); }
+
+.empty-day { text-align:center; padding:48px 0; color:var(--muted); }
+.empty-day .empty-icon { font-size:48px; margin-bottom:12px; }
+</style>
+</head>
+<body>
+<div class="app-layout">
+  <div id="sidebar-mount"></div>
+  <div class="main-content">
+    <div id="topbar-mount"></div>
+    <div class="page-body">
+
+      <div class="section-header mb-20">
+        <div>
+          <div class="section-title" style="font-size:24px">📅 My Study Plan</div>
+          <div class="text-muted text-sm mt-8">Your AI-generated weekly schedule</div>
+        </div>
+        <button class="btn btn-primary" onclick="regeneratePlan()">🤖 Regenerate Plan</button>
+      </div>
+
+      <!-- Day Tabs -->
+      <div class="day-tabs" id="dayTabs"></div>
+
+      <!-- Sessions for selected day -->
+      <div class="card mb-20">
+        <div class="section-header" id="dayHeader">
+          <div class="section-title" id="dayTitle">Monday</div>
+          <div id="dayStats" class="text-muted text-sm"></div>
+        </div>
+        <div id="sessionsList"></div>
+      </div>
+
+      <!-- Subject Progress Rings -->
+      <div class="card">
+        <div class="section-header mb-20">
+          <div class="section-title">📈 Subject Progress</div>
+          <div class="text-muted text-sm">Overall completion this week</div>
+        </div>
+        <div class="progress-rings" id="progressRings"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+<div id="toast-container"></div>
+<script src="../js/config.js"></script>
+<script src="../js/app.js"></script>
+<script>
+const DAYS = ['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'];
+const SUBJ_COLORS = { Mathematics:'#5B7FFF', Physics:'#8B5CF6', Chemistry:'#22D3A5', English:'#F59E0B' };
+let activeDayIdx = (new Date().getDay() + 6) % 7;
+let studyPlan = [];
+
+function renderDayTabs() {
+  const todayIdx = (new Date().getDay() + 6) % 7;
+  document.getElementById('dayTabs').innerHTML = DAYS.map((d,i) => {
+    const dayPlan = studyPlan[i] || { sessions:[] };
+    const done = dayPlan.sessions.filter(s=>s.status==='done').length;
+    const total = dayPlan.sessions.length;
+    const isToday = i === todayIdx;
+    return `<button class="day-tab ${i===activeDayIdx?'active':''} ${isToday?'today-tab':''}" 
+      onclick="selectDay(${i})" id="tab-${i}">
+      ${d.slice(0,3)} ${total?`<span style="opacity:.7;font-size:11px">${done}/${total}</span>`:''}
+      ${isToday?'<span style="font-size:10px"> •</span>':''}
+    </button>`;
+  }).join('');
+}
+
+function selectDay(idx) {
+  activeDayIdx = idx;
+  document.querySelectorAll('.day-tab').forEach((t,i)=>t.classList.toggle('active',i===idx));
+  renderSessions();
+}
+
+function renderSessions() {
+  const dayData = studyPlan[activeDayIdx] || { sessions:[] };
+  const sessions = dayData.sessions;
+  const done = sessions.filter(s=>s.status==='done').length;
+  document.getElementById('dayTitle').textContent = DAYS[activeDayIdx];
+  document.getElementById('dayStats').textContent = `${done}/${sessions.length} sessions complete · ${sessions.reduce((a,s)=>a+s.duration,0)} min total`;
+
+  if (!sessions.length) {
+    document.getElementById('sessionsList').innerHTML = `<div class="empty-day"><div class="empty-icon">🌴</div><div class="font-bold">Rest Day!</div><div class="text-sm text-muted mt-8">No sessions scheduled. Take a well-deserved break.</div></div>`;
+    return;
+  }
+
+  document.getElementById('sessionsList').innerHTML = sessions.map((s,i) => {
+    const color = SUBJ_COLORS[s.subject] || '#5B7FFF';
+    return `<div class="session-card ${s.status==='done'?'done':''} ${s.rescheduled?'rescheduled':''}" id="sc-${i}" style="--subj-color:${color}">
+      <div style="width:40px;height:40px;border-radius:12px;background:${color}22;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">
+        ${s.subject==='Mathematics'?'🔢':s.subject==='Physics'?'⚗️':s.subject==='Chemistry'?'🧪':'📖'}
+      </div>
+      <div class="session-card-info">
+        <div class="sc-subject" style="color:${color}">${s.subject}${s.rescheduled?' <span class="badge badge-medium" style="font-size:10px">Rescheduled</span>':''}</div>
+        <div class="sc-topic">${s.topic}</div>
+        <div class="sc-meta">
+          <span class="sc-dur">⏱ ${s.duration} min</span>
+          <span class="badge badge-${s.difficulty}">${s.difficulty}</span>
+        </div>
+      </div>
+      <div class="session-actions">
+        ${s.status==='done'
+          ? `<button class="btn btn-ghost btn-sm" onclick="setStatus(${i},'pending')">↩ Undo</button>`
+          : `<button class="btn btn-success btn-sm" onclick="setStatus(${i},'done')">✓ Done</button>
+             <button class="btn btn-danger btn-sm" onclick="setStatus(${i},'missed')">✗ Missed</button>`
+        }
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function setStatus(idx, status) {
+  const plan = DB.get('studyPlan');
+  const session = plan[activeDayIdx].sessions[idx];
+  session.status = status;
+  if (status === 'missed') {
+    const rescheduled = Scheduler.reschedule(plan, session);
+    DB.set('studyPlan', rescheduled);
+    showToast('Session missed — rescheduled to next available day 📅', 'warning');
+  } else {
+    DB.set('studyPlan', plan);
+    if (status === 'done') {
+      StudyScore.updateStreak();
+      showToast('Session complete! 🎉 Great work!', 'success');
+    }
+  }
+  studyPlan = DB.get('studyPlan');
+  renderDayTabs();
+  renderSessions();
+  renderProgressRings();
+}
+
+async function regeneratePlan() {
+  showToast('Regenerating your AI plan...', 'info');
+  const subs = DB.get('subjects') || [];
+  const prefs = DB.get('prefs') || { dailyHours:5, preferredTime:'Evening', weakSubjects:['Physics','Chemistry'] };
+  const newPlan = await Scheduler.generatePlan(subs, prefs);
+  DB.set('studyPlan', newPlan);
+  studyPlan = newPlan;
+  renderDayTabs();
+  renderSessions();
+  renderProgressRings();
+  showToast('Plan regenerated! 🤖', 'success');
+}
+
+function renderProgressRings() {
+  const subs = DB.get('subjects') || [];
+  const plan = DB.get('studyPlan') || [];
+  const COLORS = { Mathematics:'#5B7FFF', Physics:'#8B5CF6', Chemistry:'#22D3A5', English:'#F59E0B' };
+
+  const subjStats = {};
+  subs.forEach(s => { subjStats[s.name] = { total:0, done:0 }; });
+  plan.forEach(day => {
+    (day.sessions || []).forEach(sess => {
+      if (subjStats[sess.subject]) {
+        subjStats[sess.subject].total++;
+        if (sess.status === 'done') subjStats[sess.subject].done++;
+      }
+    });
+  });
+
+  const C = 2 * Math.PI * 30; // circumference for r=30
+  document.getElementById('progressRings').innerHTML = subs.map(s => {
+    const stat = subjStats[s.name] || { total:1, done:0 };
+    const pct = stat.total ? Math.round((stat.done/stat.total)*100) : 0;
+    const offset = C - (pct/100) * C;
+    const color = COLORS[s.name] || '#5B7FFF';
+    return `<div class="ring-card">
+      <svg class="ring-svg" viewBox="0 0 70 70">
+        <circle class="ring-bg" cx="35" cy="35" r="30"/>
+        <circle class="ring-fill" cx="35" cy="35" r="30" stroke="${color}" 
+          stroke-dasharray="${C}" stroke-dashoffset="${C}" id="ring-${s.name.replace(/\s/g,'')}"/>
+        <text x="35" y="39" text-anchor="middle" fill="${color}" class="ring-pct" font-family="Syne,sans-serif" font-weight="800" font-size="14">${pct}%</text>
+      </svg>
+      <div class="ring-label" style="color:${color}">${s.name}</div>
+      <div class="ring-sub">${stat.done}/${stat.total} sessions done</div>
+    </div>`;
+  }).join('');
+
+  setTimeout(() => {
+    subs.forEach(s => {
+      const stat = subjStats[s.name] || { total:1, done:0 };
+      const pct = stat.total ? Math.round((stat.done/stat.total)*100) : 0;
+      const offset = C - (pct/100) * C;
+      const el = document.getElementById('ring-' + s.name.replace(/\s/g,''));
+      if (el) el.style.strokeDashoffset = offset;
+    });
+  }, 100);
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  await initFirebase();
+  studyPlan = DB.get('studyPlan') || [];
+  if (!studyPlan.length) {
+    const subs = DB.get('subjects') || [
+      { name:'Mathematics', difficulty:'medium', daysLeft:45, examDate: daysFromNow(45) },
+      { name:'Physics', difficulty:'hard', daysLeft:45, examDate: daysFromNow(45) },
+      { name:'Chemistry', difficulty:'hard', daysLeft:45, examDate: daysFromNow(45) },
+      { name:'English', difficulty:'easy', daysLeft:45, examDate: daysFromNow(45) }
+    ];
+    const prefs = { dailyHours:5, preferredTime:'Evening', weakSubjects:['Physics','Chemistry'] };
+    studyPlan = await Scheduler.generatePlan(subs, prefs);
+    DB.set('studyPlan', studyPlan);
+  }
+  renderDayTabs();
+  renderSessions();
+  renderProgressRings();
+  renderLayout('study-plan', 'My Study Plan');
+});
+</script>
+</body>
+</html>

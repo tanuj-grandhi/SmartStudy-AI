@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Login — SmartStudy AI</title>
+<link rel="stylesheet" href="../styles/main.css">
+<style>
+.auth-wrap { min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 20px;background:radial-gradient(ellipse 80% 60% at 50% 0%,rgba(91,127,255,.12) 0%,transparent 70%); }
+.auth-card { width:100%;max-width:440px;background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:40px; }
+.auth-logo { text-align:center;margin-bottom:32px; }
+.auth-logo .logo-icon { width:52px;height:52px;border-radius:16px;background:linear-gradient(135deg,var(--accent),#8B5CF6);display:flex;align-items:center;justify-content:center;font-size:26px;margin:0 auto 12px; }
+.auth-logo h1 { font-size:26px;font-weight:800; }
+.auth-logo p { color:var(--muted);font-size:14px;margin-top:4px; }
+.auth-form { display:flex;flex-direction:column;gap:20px; }
+.auth-footer { text-align:center;margin-top:24px;font-size:14px;color:var(--muted); }
+.auth-footer a { color:var(--accent);font-weight:600; }
+.demo-banner { background:var(--accent-glow);border:1px solid var(--accent);border-radius:12px;padding:12px 16px;font-size:13px;color:var(--accent);margin-bottom:4px; }
+</style>
+</head>
+<body>
+<div class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="logo-icon">🎓</div>
+      <h1>Welcome back!</h1>
+      <p>Log in to continue your study journey</p>
+    </div>
+
+    <div class="demo-banner">
+      💡 <strong>Demo:</strong> Use <code>priya@example.com</code> / <code>demo1234</code>
+    </div>
+
+    <form class="auth-form" id="loginForm" novalidate>
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input class="form-input" type="email" id="email" placeholder="priya@example.com" value="priya@example.com" required>
+        <span class="form-error hidden" id="err-email">Enter a valid email</span>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <input class="form-input" type="password" id="password" placeholder="Your password" value="demo1234" required>
+        <span class="form-error hidden" id="err-password">Password required</span>
+      </div>
+      <div style="display:flex;justify-content:flex-end">
+        <a href="#" style="font-size:13px;color:var(--accent)" onclick="showToast('Password reset link sent! (demo mode)','info');return false">Forgot password?</a>
+      </div>
+      <button type="submit" class="btn btn-primary btn-full" id="loginBtn">
+        <span id="loginText">Log In →</span>
+        <span id="loginSpinner" class="hidden">⏳ Signing in...</span>
+      </button>
+    </form>
+    <div class="auth-footer">Don't have an account? <a href="signup.html">Sign up free</a></div>
+    <div class="auth-footer" style="margin-top:8px"><a href="../index.html" style="color:var(--muted)">← Back to home</a></div>
+  </div>
+</div>
+<div id="toast-container"></div>
+<script src="../js/config.js"></script>
+<script src="../js/app.js"></script>
+<script>
+// Pre-populate demo account on first visit
+document.addEventListener('DOMContentLoaded', () => {
+  if (!DB.get('auth')) {
+    DB.set('auth', { email: 'priya@example.com', password: 'demo1234' });
+    DB.set('user', { uid:'demo-001', name:'Priya Sharma', email:'priya@example.com', studentType:'undergraduate', avatar:'PS' });
+  }
+});
+
+document.getElementById('loginForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = document.getElementById('email').value.trim();
+  const password = document.getElementById('password').value;
+  let valid = true;
+
+  const validate = (id, errId, condition) => {
+    const el = document.getElementById(id), err = document.getElementById(errId);
+    if (!condition) { el.classList.add('error'); err.classList.remove('hidden'); valid = false; }
+    else { el.classList.remove('error'); err.classList.add('hidden'); }
+  };
+  validate('email','err-email', /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email));
+  validate('password','err-password', password.length > 0);
+  if (!valid) return;
+
+  document.getElementById('loginText').classList.add('hidden');
+  document.getElementById('loginSpinner').classList.remove('hidden');
+  document.getElementById('loginBtn').disabled = true;
+
+  try {
+    await initFirebase();
+    const user = await Auth.login(email, password);
+    DB.set('sessionToken', 'tok-' + Date.now());
+    showToast(`Welcome back, ${user.name.split(' ')[0]}! 👋`, 'success');
+    const onboarded = DB.get('onboarded', false);
+    setTimeout(() => window.location.href = onboarded ? 'dashboard.html' : 'onboarding.html', 1000);
+  } catch(err) {
+    showToast(err.message || 'Invalid credentials. Try demo: priya@example.com / demo1234', 'error');
+    document.getElementById('loginText').classList.remove('hidden');
+    document.getElementById('loginSpinner').classList.add('hidden');
+    document.getElementById('loginBtn').disabled = false;
+  }
+});
+</script>
+</body>
+</html>

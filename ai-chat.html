@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Chat — SmartStudy AI</title>
+<link rel="stylesheet" href="../styles/main.css">
+<style>
+.chat-layout { display:grid; grid-template-columns:280px 1fr; gap:0; height:calc(100vh - 64px); min-height:0; }
+.chat-sidebar { border-right:1px solid var(--border); padding:20px 16px; overflow-y:auto; }
+.chat-sidebar-title { font-weight:700; font-size:13px; color:var(--muted); letter-spacing:.5px; margin-bottom:12px; }
+.session-item-s {
+  padding:10px 12px; border-radius:10px; cursor:pointer;
+  font-size:13px; transition:background .2s; margin-bottom:4px;
+  border:1px solid transparent;
+}
+.session-item-s:hover { background:var(--surface2); }
+.session-item-s.active { background:var(--accent-glow); border-color:var(--accent); color:var(--accent); }
+.session-item-s .si-title { font-weight:600; margin-bottom:2px; }
+.session-item-s .si-date { font-size:11px; color:var(--muted); }
+
+.chat-main { display:flex; flex-direction:column; background:var(--navy); min-height:0; overflow:hidden; }
+.chat-topbar { padding:16px 24px; border-bottom:1px solid var(--border); display:flex; align-items:center; gap:12px; background:var(--surface); }
+.bot-avatar { width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#8B5CF6);display:flex;align-items:center;justify-content:center;font-size:20px; }
+.bot-status { display:flex;align-items:center;gap:6px;font-size:12px;color:var(--success); }
+.bot-dot { width:8px;height:8px;border-radius:50%;background:var(--success); animation:pulse 2s infinite; }
+@keyframes pulse { 0%,100%{opacity:1}50%{opacity:.4} }
+
+.messages-area { flex:1; overflow-y:auto; padding:24px; display:flex; flex-direction:column; gap:16px; min-height:0; }
+.msg-row { display:flex; gap:12px; align-items:flex-end; animation:fadeInUp .3s ease; }
+.msg-row.user { flex-direction:row-reverse; }
+.msg-avatar { width:32px;height:32px;border-radius:50%;flex-shrink:0; display:flex;align-items:center;justify-content:center;font-size:14px; }
+.bot-msg-avatar { background:linear-gradient(135deg,var(--accent),#8B5CF6); }
+.user-msg-avatar { background:linear-gradient(135deg,#22D3A5,#5B7FFF); }
+.msg-bubble {
+  max-width:70%; padding:14px 18px; border-radius:18px;
+  font-size:14px; line-height:1.7;
+}
+.bot-bubble { background:var(--surface); border:1px solid var(--border); border-bottom-left-radius:4px; }
+.user-bubble { background:var(--accent); color:#fff; border-bottom-right-radius:4px; }
+.msg-time { font-size:10px; color:var(--muted); margin-top:4px; text-align:right; }
+
+.typing-indicator { display:flex; gap:4px; padding:14px 18px; background:var(--surface); border:1px solid var(--border); border-radius:18px; border-bottom-left-radius:4px; width:fit-content; }
+.typing-dot { width:8px;height:8px;border-radius:50%;background:var(--muted);animation:typing .8s infinite; }
+.typing-dot:nth-child(2) { animation-delay:.2s; }
+.typing-dot:nth-child(3) { animation-delay:.4s; }
+@keyframes typing { 0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-8px)} }
+
+.quick-prompts { padding:12px 24px; display:flex; gap:8px; flex-wrap:wrap; border-top:1px solid var(--border); background:var(--surface); }
+.qp-btn { font-size:12px; padding:6px 12px; border-radius:20px; background:var(--surface2); border:1px solid var(--border); color:var(--text); cursor:pointer; transition:all .2s; white-space:nowrap; }
+.qp-btn:hover { border-color:var(--accent); color:var(--accent); }
+
+.chat-input-area { padding:16px 24px; border-top:1px solid var(--border); background:var(--surface); display:flex; gap:12px; align-items:flex-end; flex-shrink:0; }
+.chat-input { flex:1; background:var(--surface2); border:1px solid var(--border); border-radius:14px; padding:12px 16px; color:var(--text); font-family:'DM Sans',sans-serif; font-size:14px; outline:none; resize:none; max-height:120px; min-height:44px; line-height:1.5; box-sizing:border-box; }
+.chat-input:focus { border-color:var(--accent); }
+.send-btn { width:44px;height:44px;min-width:44px;border-radius:12px;background:var(--accent);border:none;color:#fff;font-size:18px;cursor:pointer;flex-shrink:0;transition:all .2s;display:flex;align-items:center;justify-content:center; }
+.send-btn:hover { background:#4A6FEF;transform:scale(1.05); }
+.send-btn:disabled { opacity:.5; cursor:not-allowed; }
+
+@media(max-width:768px) { .chat-layout { grid-template-columns:1fr; } .chat-sidebar { display:none; } }
+.main-content { display:flex; flex-direction:column; overflow:hidden !important; }
+</style>
+</head>
+<body>
+<div class="app-layout" style="flex-direction:column">
+  <div style="display:flex;flex:1;overflow:hidden">
+    <div id="sidebar-mount"></div>
+    <div class="main-content" style="overflow:hidden">
+      <div id="topbar-mount"></div>
+      <div class="chat-layout">
+
+        <!-- Chat Sessions Sidebar -->
+        <div class="chat-sidebar">
+          <div class="chat-sidebar-title">💬 CHAT SESSIONS</div>
+          <button class="btn btn-primary btn-full btn-sm mb-12" onclick="newSession()">+ New Chat</button>
+          <div id="sessionList"></div>
+          <div class="divider"></div>
+          <div class="chat-sidebar-title mt-16">⚡ QUICK TOPICS</div>
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <div class="session-item-s" onclick="setInput('Explain Newton\'s Laws of Motion')">⚗️ Newton's Laws</div>
+            <div class="session-item-s" onclick="setInput('How do I solve quadratic equations?')">🔢 Quadratic Equations</div>
+            <div class="session-item-s" onclick="setInput('Tips for organic chemistry reactions')">🧪 Organic Chemistry</div>
+            <div class="session-item-s" onclick="setInput('How to write a good essay?')">📖 Essay Writing</div>
+            <div class="session-item-s" onclick="setInput('Study schedule for exam in 7 days')">📅 Exam Prep</div>
+          </div>
+        </div>
+
+        <!-- Chat Main -->
+        <div class="chat-main">
+          <div class="chat-topbar">
+            <div class="bot-avatar">🤖</div>
+            <div>
+              <div class="font-bold">SmartStudy AI</div>
+              <div class="bot-status"><span class="bot-dot"></span> Online · Ready to help</div>
+            </div>
+            <div style="margin-left:auto;display:flex;gap:8px">
+              <button class="btn btn-ghost btn-sm" onclick="clearChat()">🗑️ Clear</button>
+            </div>
+          </div>
+
+          <div class="messages-area" id="messagesArea"></div>
+
+          <div class="quick-prompts">
+            <span style="font-size:12px;color:var(--muted);align-self:center">Quick:</span>
+            <button class="qp-btn" onclick="sendQuick('What should I study today?')">📅 What to study today?</button>
+            <button class="qp-btn" onclick="sendQuick('I missed yesterday\'s session')">😔 Missed a session</button>
+            <button class="qp-btn" onclick="sendQuick('Tips for memorizing faster')">🧠 Memorization tips</button>
+            <button class="qp-btn" onclick="sendQuick('Motivate me to study')">🔥 Motivate me</button>
+          </div>
+
+          <div class="chat-input-area">
+            <textarea class="chat-input" id="chatInput" placeholder="Ask me anything about your studies..." rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+            <button class="send-btn" id="sendBtn" onclick="sendMessage()">➤</button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+<div id="toast-container"></div>
+<script src="../js/config.js"></script>
+<script src="../js/app.js"></script>
+<script>
+let chatHistory = [];
+let sessions = [];
+let currentSessionId = null;
+let isTyping = false;
+
+function getUserContext() {
+  const user = Auth.current() || { name:'Priya Sharma' };
+  const subjects = DB.get('subjects') || [];
+  const prefs = DB.get('prefs') || { dailyHours:5, weakSubjects:['Physics','Chemistry'] };
+  const plan = DB.get('studyPlan') || [];
+  const todayIdx = (new Date().getDay() + 6) % 7;
+  const todaySessions = plan[todayIdx]?.sessions || [];
+  return {
+    name: user.name.split(' ')[0],
+    subjects: subjects.map(s=>s.name),
+    weakSubjects: prefs.weakSubjects || [],
+    dailyHours: prefs.dailyHours || 5,
+    todaySubjects: [...new Set(todaySessions.map(s=>s.subject))],
+    daysToExam: 45
+  };
+}
+
+function formatTime(date) {
+  return new Date(date).toLocaleTimeString('en', { hour:'2-digit', minute:'2-digit' });
+}
+
+function renderMessages() {
+  const area = document.getElementById('messagesArea');
+  area.innerHTML = chatHistory.map(m => {
+    const isBot = m.role === 'assistant';
+    return `<div class="msg-row ${isBot?'bot':'user'}">
+      <div class="msg-avatar ${isBot?'bot-msg-avatar':'user-msg-avatar'}">${isBot?'🤖':'👤'}</div>
+      <div>
+        <div class="msg-bubble ${isBot?'bot-bubble':'user-bubble'}">${isBot ? renderMarkdown(m.content) : m.content}</div>
+        <div class="msg-time">${formatTime(m.ts)}</div>
+      </div>
+    </div>`;
+  }).join('');
+  area.scrollTop = area.scrollHeight;
+}
+
+function showTyping() {
+  const area = document.getElementById('messagesArea');
+  const div = document.createElement('div');
+  div.className = 'msg-row bot'; div.id = 'typingIndicator';
+  div.innerHTML = `<div class="msg-avatar bot-msg-avatar">🤖</div>
+    <div class="typing-indicator"><div class="typing-dot"></div><div class="typing-dot"></div><div class="typing-dot"></div></div>`;
+  area.appendChild(div);
+  area.scrollTop = area.scrollHeight;
+}
+
+function hideTyping() { document.getElementById('typingIndicator')?.remove(); }
+
+async function sendMessage() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text || isTyping) return;
+  input.value = ''; input.style.height = 'auto';
+
+  chatHistory.push({ role:'user', content: text, ts: Date.now() });
+  renderMessages();
+  isTyping = true;
+  document.getElementById('sendBtn').disabled = true;
+  showTyping();
+
+  // Simulate network delay
+  const delay = CONFIG.hasClaude ? 0 : 800 + Math.random() * 800;
+  await new Promise(r => setTimeout(r, delay));
+
+  try {
+    const ctx = getUserContext();
+    const response = await ClaudeBot.chat(
+      chatHistory.map(m => ({ role: m.role, content: m.content })),
+      ctx
+    );
+    hideTyping();
+    chatHistory.push({ role:'assistant', content: response, ts: Date.now() });
+    saveSession();
+  } catch(e) {
+    hideTyping();
+    chatHistory.push({ role:'assistant', content: 'Sorry, I had trouble responding. Please try again!', ts: Date.now() });
+  }
+
+  renderMessages();
+  isTyping = false;
+  document.getElementById('sendBtn').disabled = false;
+}
+
+function sendQuick(msg) { setInput(msg); sendMessage(); }
+function setInput(msg) { const inp = document.getElementById('chatInput'); inp.value = msg; inp.focus(); autoResize(inp); }
+function handleKey(e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); } }
+function autoResize(el) { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight, 120) + 'px'; }
+
+function clearChat() {
+  chatHistory = []; renderMessages();
+  addWelcomeMessage();
+  showToast('Chat cleared', 'info');
+}
+
+function addWelcomeMessage() {
+  const ctx = getUserContext();
+  const welcome = `Hi ${ctx.name}! 👋 I'm your **SmartStudy AI** assistant.\n\nI'm here to help you with:\n• Study tips and techniques\n• Explaining concepts in ${ctx.subjects.slice(0,2).join(' and ')}\n• Motivation when you need it\n• Personalized exam strategies\n\nWhat would you like help with today?`;
+  chatHistory = [{ role:'assistant', content: welcome, ts: Date.now() }];
+  renderMessages();
+}
+
+function newSession() {
+  saveSession();
+  chatHistory = [];
+  currentSessionId = 'sess-' + Date.now();
+  addWelcomeMessage();
+  renderSessionList();
+  showToast('New chat started', 'success');
+}
+
+function saveSession() {
+  if (!currentSessionId || !chatHistory.length) return;
+  const allSessions = DB.get('chatSessions', {});
+  allSessions[currentSessionId] = { id: currentSessionId, messages: chatHistory, ts: Date.now(), title: chatHistory.find(m=>m.role==='user')?.content?.slice(0,40) || 'New conversation' };
+  DB.set('chatSessions', allSessions);
+  renderSessionList();
+}
+
+function loadSession(id) {
+  const allSessions = DB.get('chatSessions', {});
+  const sess = allSessions[id];
+  if (sess) { currentSessionId = id; chatHistory = sess.messages; renderMessages(); }
+  document.querySelectorAll('.session-item-s').forEach(el => el.classList.remove('active'));
+  document.getElementById('sess-' + id)?.classList.add('active');
+}
+
+function renderSessionList() {
+  const allSessions = DB.get('chatSessions', {});
+  const sorted = Object.values(allSessions).sort((a,b)=>b.ts-a.ts).slice(0,8);
+  document.getElementById('sessionList').innerHTML = sorted.map(s => `
+    <div class="session-item-s ${s.id===currentSessionId?'active':''}" id="sess-${s.id}" onclick="loadSession('${s.id}')">
+      <div class="si-title">💬 ${s.title || 'Conversation'}</div>
+      <div class="si-date">${new Date(s.ts).toLocaleDateString('en',{month:'short',day:'numeric'})}</div>
+    </div>`).join('') || '<div class="text-sm text-muted" style="padding:8px">No previous chats</div>';
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  await initFirebase();
+  renderLayout('ai-chat', 'AI Chat');
+  currentSessionId = 'sess-' + Date.now();
+  addWelcomeMessage();
+  renderSessionList();
+});
+</script>
+</body>
+</html>

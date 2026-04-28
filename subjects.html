@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Subjects — SmartStudy AI</title>
+<link rel="stylesheet" href="../styles/main.css">
+<style>
+.subject-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(320px,1fr)); gap:20px; }
+.subj-card {
+  background:var(--surface); border:1px solid var(--border);
+  border-radius:20px; padding:24px;
+  transition:all .25s;
+  border-top: 3px solid var(--sc, var(--accent));
+}
+.subj-card:hover { transform:translateY(-4px); box-shadow:0 16px 48px rgba(0,0,0,.25); }
+.subj-header { display:flex; align-items:center; gap:14px; margin-bottom:20px; }
+.subj-icon { width:48px;height:48px; border-radius:14px; display:flex;align-items:center;justify-content:center; font-size:24px; flex-shrink:0; }
+.subj-name { font-family:'Syne',sans-serif; font-size:18px; font-weight:800; }
+.subj-type { font-size:12px; color:var(--muted); margin-top:2px; }
+.subj-actions { margin-left:auto; display:flex; gap:8px; }
+.subj-stats { display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; margin-bottom:20px; }
+.subj-stat { text-align:center; background:var(--surface2); border-radius:10px; padding:12px 8px; }
+.subj-stat-val { font-family:'Syne',sans-serif; font-size:20px; font-weight:800; }
+.subj-stat-label { font-size:11px; color:var(--muted); margin-top:2px; }
+.subj-progress { margin-bottom:12px; }
+
+/* Modal */
+.modal-form { display:flex; flex-direction:column; gap:16px; }
+.form-row-2 { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+</style>
+</head>
+<body>
+<div class="app-layout">
+  <div id="sidebar-mount"></div>
+  <div class="main-content">
+    <div id="topbar-mount"></div>
+    <div class="page-body">
+
+      <div class="section-header mb-20">
+        <div>
+          <div class="section-title" style="font-size:24px">📚 My Subjects</div>
+          <div class="text-muted text-sm mt-8">Track and manage your study subjects</div>
+        </div>
+        <button class="btn btn-primary" onclick="openAddModal()">+ Add Subject</button>
+      </div>
+
+      <div class="subject-grid" id="subjectGrid"></div>
+
+    </div>
+  </div>
+</div>
+
+<!-- Add/Edit Modal -->
+<div class="modal-overlay hidden" id="subjectModal">
+  <div class="modal">
+    <div class="modal-title" id="modalTitle">Add New Subject</div>
+    <button class="modal-close" onclick="closeModal()">✕</button>
+    <form class="modal-form" id="subjectForm" onsubmit="saveSubject(event)">
+      <div class="form-group">
+        <label class="form-label">Subject Name</label>
+        <input class="form-input" id="subj-name" placeholder="e.g. Mathematics" required>
+      </div>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label class="form-label">Exam Date</label>
+          <input class="form-input" type="date" id="subj-date" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Difficulty</label>
+          <select class="form-input form-select" id="subj-diff" required>
+            <option value="">Select...</option>
+            <option value="easy">Easy</option>
+            <option value="medium">Medium</option>
+            <option value="hard">Hard</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row-2">
+        <div class="form-group">
+          <label class="form-label">Total Chapters</label>
+          <input class="form-input" type="number" id="subj-chapters" min="1" max="50" value="10" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Chapters Done</label>
+          <input class="form-input" type="number" id="subj-done" min="0" value="0" required>
+        </div>
+      </div>
+      <input type="hidden" id="subj-edit-idx" value="-1">
+      <div style="display:flex;gap:12px;margin-top:4px">
+        <button type="button" class="btn btn-ghost btn-full" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="btn btn-primary btn-full">Save Subject</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Delete Confirm -->
+<div class="modal-overlay hidden" id="deleteModal">
+  <div class="modal" style="max-width:380px;text-align:center">
+    <div style="font-size:48px;margin-bottom:16px">🗑️</div>
+    <div class="modal-title">Delete Subject?</div>
+    <p style="color:var(--muted);font-size:14px;margin-bottom:24px">This will remove the subject and all associated sessions from your plan.</p>
+    <div style="display:flex;gap:12px">
+      <button class="btn btn-ghost btn-full" onclick="document.getElementById('deleteModal').classList.add('hidden')">Cancel</button>
+      <button class="btn btn-danger btn-full" id="confirmDeleteBtn">Delete</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<script src="../js/config.js"></script>
+<script src="../js/app.js"></script>
+<script>
+const COLORS_LIST = ['#5B7FFF','#8B5CF6','#22D3A5','#F59E0B','#EC4899','#F97316','#06B6D4','#EF4444'];
+const ICONS = { Mathematics:'🔢', Physics:'⚗️', Chemistry:'🧪', English:'📖', Biology:'🌱', History:'🏛️', 'Computer Science':'💻', default:'📚' };
+
+function getDefaultSubjects() {
+  return [
+    { name:'Mathematics', difficulty:'medium', examDate: daysFromNow(45), totalChapters:12, chapDone:5, color:COLORS_LIST[0] },
+    { name:'Physics',     difficulty:'hard',   examDate: daysFromNow(45), totalChapters:15, chapDone:4, color:COLORS_LIST[1] },
+    { name:'Chemistry',   difficulty:'hard',   examDate: daysFromNow(45), totalChapters:14, chapDone:3, color:COLORS_LIST[2] },
+    { name:'English',     difficulty:'easy',   examDate: daysFromNow(45), totalChapters:8,  chapDone:6, color:COLORS_LIST[3] },
+  ];
+}
+
+function getSubjects() {
+  const stored = DB.get('subjects');
+  if (stored && stored.length) {
+    return stored.map((s,i) => ({ totalChapters: s.totalChapters || 10, chapDone: s.chapDone || 0, color: COLORS_LIST[i % COLORS_LIST.length], ...s }));
+  }
+  const def = getDefaultSubjects();
+  DB.set('subjects', def);
+  return def;
+}
+
+function renderGrid() {
+  const subjects = getSubjects();
+  if (!subjects.length) {
+    document.getElementById('subjectGrid').innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:60px 0;color:var(--muted)"><div style="font-size:48px;margin-bottom:12px">📚</div><div class="font-bold" style="font-size:18px">No subjects yet</div><div class="text-sm mt-8">Click "Add Subject" to get started</div></div>`;
+    return;
+  }
+  document.getElementById('subjectGrid').innerHTML = subjects.map((s,i) => {
+    const pct = s.totalChapters ? Math.round((s.chapDone / s.totalChapters) * 100) : 0;
+    const days = daysBetween(s.examDate);
+    const icon = ICONS[s.name] || ICONS.default;
+    const nextSession = 'Tomorrow';
+    return `<div class="subj-card" style="--sc:${s.color}">
+      <div class="subj-header">
+        <div class="subj-icon" style="background:${s.color}22">${icon}</div>
+        <div>
+          <div class="subj-name" style="color:${s.color}">${s.name}</div>
+          <div class="subj-type">${s.difficulty.charAt(0).toUpperCase()+s.difficulty.slice(1)} · Next: ${nextSession}</div>
+        </div>
+        <div class="subj-actions">
+          <button class="btn btn-ghost btn-sm" onclick="openEditModal(${i})" title="Edit">✏️</button>
+          <button class="btn btn-danger btn-sm" onclick="confirmDelete(${i})" title="Delete">🗑️</button>
+        </div>
+      </div>
+      <div class="subj-stats">
+        <div class="subj-stat">
+          <div class="subj-stat-val" style="color:${s.color}">${s.chapDone}</div>
+          <div class="subj-stat-label">Done</div>
+        </div>
+        <div class="subj-stat">
+          <div class="subj-stat-val">${s.totalChapters}</div>
+          <div class="subj-stat-label">Total</div>
+        </div>
+        <div class="subj-stat">
+          <div class="subj-stat-val" style="color:${days<=7?'var(--danger)':days<=14?'var(--warning)':'var(--success)'}">${days}</div>
+          <div class="subj-stat-label">Days Left</div>
+        </div>
+      </div>
+      <div class="subj-progress">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+          <span class="text-sm text-muted">${s.chapDone} of ${s.totalChapters} chapters</span>
+          <span class="text-sm font-bold" style="color:${s.color}">${pct}%</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" style="background:${s.color};width:${pct}%" data-target="${pct}"></div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <span class="badge badge-${s.difficulty}" style="font-size:11px">${s.difficulty}</span>
+        <span class="badge badge-accent" style="font-size:11px">📅 ${days} days</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openAddModal() {
+  document.getElementById('modalTitle').textContent = 'Add New Subject';
+  document.getElementById('subjectForm').reset();
+  document.getElementById('subj-date').value = daysFromNow(45);
+  document.getElementById('subj-edit-idx').value = '-1';
+  document.getElementById('subjectModal').classList.remove('hidden');
+}
+
+function openEditModal(idx) {
+  const subjects = getSubjects();
+  const s = subjects[idx];
+  document.getElementById('modalTitle').textContent = 'Edit Subject';
+  document.getElementById('subj-name').value = s.name;
+  document.getElementById('subj-date').value = s.examDate;
+  document.getElementById('subj-diff').value = s.difficulty;
+  document.getElementById('subj-chapters').value = s.totalChapters;
+  document.getElementById('subj-done').value = s.chapDone;
+  document.getElementById('subj-edit-idx').value = idx;
+  document.getElementById('subjectModal').classList.remove('hidden');
+}
+
+function closeModal() { document.getElementById('subjectModal').classList.add('hidden'); }
+
+function saveSubject(e) {
+  e.preventDefault();
+  const subjects = getSubjects();
+  const idx = parseInt(document.getElementById('subj-edit-idx').value);
+  const newSubj = {
+    name: document.getElementById('subj-name').value.trim(),
+    examDate: document.getElementById('subj-date').value,
+    difficulty: document.getElementById('subj-diff').value,
+    totalChapters: parseInt(document.getElementById('subj-chapters').value),
+    chapDone: parseInt(document.getElementById('subj-done').value),
+    daysLeft: daysBetween(document.getElementById('subj-date').value),
+    color: idx >= 0 ? subjects[idx].color : COLORS_LIST[subjects.length % COLORS_LIST.length]
+  };
+  if (idx >= 0) subjects[idx] = newSubj;
+  else subjects.push(newSubj);
+  DB.set('subjects', subjects);
+  closeModal();
+  renderGrid();
+  showToast(idx >= 0 ? '✅ Subject updated!' : '✅ Subject added!', 'success');
+}
+
+function confirmDelete(idx) {
+  document.getElementById('deleteModal').classList.remove('hidden');
+  document.getElementById('confirmDeleteBtn').onclick = () => deleteSubject(idx);
+}
+
+function deleteSubject(idx) {
+  const subjects = getSubjects();
+  const name = subjects[idx].name;
+  subjects.splice(idx, 1);
+  DB.set('subjects', subjects);
+  document.getElementById('deleteModal').classList.add('hidden');
+  renderGrid();
+  showToast(`"${name}" deleted`, 'info');
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  renderGrid();
+  renderLayout('subjects', 'Subjects');
+  // Animate progress bars
+  setTimeout(() => {
+    document.querySelectorAll('.progress-fill[data-target]').forEach(el => {
+      el.style.width = el.dataset.target + '%';
+    });
+  }, 200);
+});
+</script>
+</body>
+</html>
